@@ -47,16 +47,16 @@ class SessionMixin:
             device_id = str(uuid.uuid4())
             app_version = random.choice(
                 [
-                    "101.45.0",
-                    "101.44.0",
-                    "101.43.1",
-                    "101.43.0",
-                    "101.42.1",
-                    "101.42.0",
-                    "101.41.0",
-                    "101.40.0",
-                    "101.39.0",
-                    "101.38.0",
+                    "101.67.0",
+                    "101.66.0",
+                    "101.65.0",
+                    "101.64.0",
+                    "101.63.0",
+                    "101.62.0",
+                    "101.61.0",
+                    "101.60.0",
+                    "101.59.0",
+                    "101.58.0",
                 ]
             )
         else:
@@ -131,9 +131,10 @@ class SessionMixin:
 
         session = requests.Session(impersonate=impersonate)
 
+        ua = self._generate_user_agent()
         session.headers.update(
             {
-                "User-Agent": self._generate_user_agent(),
+                "User-Agent": ua,
                 "Sec-Fetch-Dest": "empty",
                 "Sec-Fetch-Mode": "cors",
                 "Sec-Fetch-Site": "same-site",
@@ -142,7 +143,10 @@ class SessionMixin:
         if proxy:
             session.proxies = {"http": proxy.url, "https": proxy.url}
 
-        session.get("https://www.leboncoin.fr/", verify=request_verify)  # Init cookies
+        # Only visit home page if we are NOT using a mobile app UA
+        # (Mobile app doesn't visit the home page, and doing so with a mobile UA is a red flag)
+        if not ua.startswith("LBC;"):
+            session.get("https://www.leboncoin.fr/", verify=request_verify, timeout=15)
         return session
 
     @property

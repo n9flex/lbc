@@ -1,3 +1,5 @@
+import time
+
 import curl_cffi
 from curl_cffi import BrowserTypeLiteral
 
@@ -13,7 +15,7 @@ class Client(SessionMixin, SearchMixin, UserMixin, AdMixin):
         impersonate: BrowserTypeLiteral = None,
         request_verify: bool = True,
         timeout: float = 30.0,
-        max_retries: int = 5,
+        max_retries: int = 3,
     ):
         """
         Initializes a Leboncoin Client instance with optional proxy, browser impersonation, and SSL verification settings.
@@ -73,6 +75,8 @@ class Client(SessionMixin, SearchMixin, UserMixin, AdMixin):
             return response.json()
         elif response.status_code == 403:
             if max_retries > 0:
+                attempt = self.max_retries - max_retries
+                time.sleep(2 ** attempt)  # Exponential backoff to avoid hammering Datadome on a soft-block
                 self.session = self._init_session(
                     proxy=self._proxy,
                     impersonate=self._impersonate,
